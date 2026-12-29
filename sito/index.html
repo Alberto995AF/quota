@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quota: traffico aereo</title>
-<meta name="claude:search" content="Mappa mondiale del traffico aereo con dati reali aggiornati circa ogni 15 minuti e posizioni stimate tra un aggiornamento e l'altro. Si sposta e si ingrandisce, si cercano i voli per nominativo, si filtrano per quota e tra civili e militari, e si apre la scheda di ogni aereo con modello e foto di esempio. Aerei colorati per quota su una carta chiara o scura. Altri nomi: radar voli, flight tracker, mappa aerei.">
+<meta name="claude:search" content="Mappa mondiale del traffico aereo con dati reali aggiornati circa ogni 15 minuti e posizioni stimate tra un aggiornamento e l'altro. Si sposta e si ingrandisce, si cercano i voli per nominativo, si filtrano per quota e tra civili e militari, e si apre la scheda di ogni aereo con modello e foto di esempio. Un elenco mette in evidenza emergenze, aerei rari, militari e primati del momento. Aerei colorati per quota su una carta chiara o scura. Altri nomi: radar voli, flight tracker, mappa aerei.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--ink:light-dark(#16283a,#edf3f7);--soft:light-dark(#4d6175,#a9bccb);--paper:light-dark(#fbfcfc,#14222f);--wash:light-dark(#e8eef2,#223444);--line:light-dark(#a9bac7,#3b5163);--sea:light-dark(#c6d9e5,#0b1620);--mag:light-dark(#b0186c,#ff6fb5);--on:light-dark(#fff,#14222f);--alert:#b42318}
@@ -49,20 +49,25 @@ figcaption{padding:6px 16px 9px;font-size:13px;color:var(--soft);overflow-wrap:a
 .band i{align-self:stretch;background:var(--c)}.band span{white-space:nowrap}.band b{font-weight:500;color:var(--soft)}
 .band[aria-pressed=false] span{text-decoration:line-through;color:var(--soft)}
 .band[aria-pressed=false] i{background:repeating-linear-gradient(45deg,var(--c) 0 2px,transparent 2px 5px)}
-#card{top:86px;left:12px;width:310px;max-height:calc(100% - 180px);overflow-y:auto}
+#card,#top{top:86px;left:12px;width:310px;max-height:calc(100% - 180px);overflow-y:auto}
 .head{padding:12px 16px;position:relative}.head h2{font-size:30px;line-height:1.05;padding-right:40px}
 .x{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:4px;background:none;font-size:24px}
 .al{background:var(--alert);color:#fff;padding:8px 16px;font-weight:600}
 dl{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
 dl div{padding:8px 16px;border-bottom:1px solid var(--line)}
 dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-height:1.2}dd small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#top h2{font-size:22px}#top ol{list-style:none;margin:0;padding:0}
+#top li button{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;min-height:52px;align-content:center;padding:6px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+#top li button:hover,#top li button:focus-visible{background:var(--wash);outline-offset:-3px}
+#top b{font-weight:600;font-size:18px}#top li span{color:var(--soft)}#top small{grid-column:1/-1;font-size:14px;color:var(--soft)}#top .sos small{color:var(--mag);font-weight:600}
+#go #hot{color:var(--mag);font-weight:600}#go #hot[aria-pressed=true]{background:var(--wash)}
 .act{padding:14px 16px}.act a{display:grid;place-items:center;min-height:44px;margin-bottom:8px;border-radius:4px;background:var(--mag);color:var(--on);font-weight:600;text-decoration:none}
 #src{position:absolute;right:0;bottom:0;left:0;padding:3px 12px;font-size:13px;background:var(--paper);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #src a{color:inherit}
 @media(max-width:700px){
 #bar{right:68px;max-width:none;flex-wrap:wrap;gap:6px 12px;padding:8px 10px}#find{flex:1}#q{width:100%}#info{width:100%}#info b{display:inline}
-#go button{padding:0 10px}#scale{width:172px;bottom:88px}
-#card{top:auto;bottom:0;left:0;right:0;width:auto;max-height:56%;border-radius:10px 10px 0 0;z-index:6}
+#go button{padding:0 9px}#scale{width:172px;bottom:88px}
+#card,#top{top:auto;bottom:0;left:0;right:0;width:auto;max-height:56%;border-radius:10px 10px 0 0;z-index:6}
 }
 </style>
 </head>
@@ -77,6 +82,7 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 <nav id="go" class="box" aria-label="Zone"></nav>
 <section id="scale" class="box" aria-label="Filtri"><div id="kind" role="group" aria-label="Tipo di volo"></div><h2>Quota, piedi</h2><div id="bands"></div></section>
 <aside id="card" class="box" hidden aria-label="Scheda dell'aereo"></aside>
+<aside id="top" class="box" hidden aria-label="Voli in evidenza"></aside>
 <footer id="src">Voli: <a href="https://opensky-network.org">OpenSky Network</a>, <a href="https://adsb.lol">adsb.lol</a>. Modelli: <a href="https://github.com/wiedehopf/tar1090-db">Mictronics</a>. Confini: <a href="https://www.naturalearthdata.com">Natural Earth</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -88,7 +94,7 @@ const cv=$('map'),g=cv.getContext('2d'),RAD=Math.PI/180;
 const BANDS=[['oltre 35.000',35000,'#4338b0','#a59cff'],['25–35.000',25000,'#0b6fa8','#58b8f0'],['15–25.000',15000,'#0b7f6b','#3fcdb0'],['5–15.000',5000,'#5f7d12','#b4d350'],['sotto 5.000',-1e9,'#c2480c','#ff9558'],['a terra',0,'#626b74','#94a2ae'],['ignota',0,'#8a5a78','#d39bbd']];
 const bandOf=a=>a.ground?5:a.alt==null?6:BANDS.findIndex(b=>a.alt>=b[1]);
 const ZONES=[['Florida',-83,24.49,7.6],['Italia',12.3,42.3,6],['Europa',10,49,4.6],['Mondo',10,25,2]];
-const SQ={7500:'Squawk 7500: interferenza illecita',7600:'Squawk 7600: avaria radio',7700:'Squawk 7700: emergenza'};
+const SQ={7500:'Codice 7500 ricevuto, non confermato',7600:'Codice 7600 (avaria radio), non confermato',7700:'Codice 7700 (emergenza), non confermato'};
 // Compagnie dedotte dalle prime tre lettere del nominativo.
 const AIR={AAL:'American Airlines',DAL:'Delta Air Lines',UAL:'United Airlines',SWA:'Southwest Airlines',JBU:'JetBlue',NKS:'Spirit Airlines',FFT:'Frontier Airlines',ASA:'Alaska Airlines',AAY:'Allegiant Air',SKW:'SkyWest Airlines',RPA:'Republic Airways',ENY:'Envoy Air',FDX:'FedEx',UPS:'UPS Airlines',GTI:'Atlas Air',ACA:'Air Canada',WJA:'WestJet',VOI:'Volaris',VIV:'Viva',AMX:'Aeroméxico',CMP:'Copa Airlines',AVA:'Avianca',TAM:'LATAM Brasil',GLO:'GOL',AZU:'Azul',ITY:'ITA Airways',RYR:'Ryanair',EZY:'easyJet',EJU:'easyJet Europe',WZZ:'Wizz Air',WMT:'Wizz Air Malta',NOS:'Neos',DLH:'Lufthansa',EWG:'Eurowings',AFR:'Air France',KLM:'KLM',TRA:'Transavia',BAW:'British Airways',VIR:'Virgin Atlantic',IBE:'Iberia',VLG:'Vueling',TAP:'TAP Air Portugal',SWR:'SWISS',AUA:'Austrian Airlines',BEL:'Brussels Airlines',SAS:'SAS',FIN:'Finnair',LOT:'LOT',THY:'Turkish Airlines',PGT:'Pegasus',SXS:'SunExpress',AEE:'Aegean',UAE:'Emirates',ETD:'Etihad Airways',QTR:'Qatar Airways',SVA:'Saudia',FDB:'flydubai',ETH:'Ethiopian Airlines',AIC:'Air India',IGO:'IndiGo',AXB:'Air India Express',SIA:'Singapore Airlines',CPA:'Cathay Pacific',CCA:'Air China',CES:'China Eastern',CSN:'China Southern',CHH:'Hainan Airlines',ANA:'ANA',JAL:'Japan Airlines',KAL:'Korean Air',AAR:'Asiana Airlines',EVA:'EVA Air',CAL:'China Airlines',THA:'Thai Airways',QFA:'Qantas',JST:'Jetstar',VOZ:'Virgin Australia',ANZ:'Air New Zealand',CLX:'Cargolux',DHK:'DHL Air UK',BCS:'DHL (EAT Leipzig)'};
 const airline=a=>/^[A-Z]{3}\d/.test(a.cs)?AIR[a.cs.slice(0,3)]:'';
@@ -176,8 +182,33 @@ function photo(a){
     box.querySelector('img').onerror=()=>{box.hidden=true};box.hidden=false;
   }).catch(()=>{});
 }
+/* voli in evidenza: criteri verificabili sui dati, non popolarità */
+const SPECIAL={A124:'Antonov An-124, tra i più grandi cargo al mondo',A225:'Antonov An-225',AN22:'Antonov An-22, enorme turboelica',BLCF:'Boeing Dreamlifter, trasporta parti di aerei',A3ST:'Airbus Beluga, trasporta parti di aerei',A337:'Airbus BelugaXL, trasporta parti di aerei',SGUP:'Super Guppy, cargo fuori misura',B52:'Bombardiere B-52',B1:'Bombardiere B-1',B2:'Bombardiere B-2',U2:'Ricognitore d’alta quota U-2',Q4:'Drone d’alta quota Global Hawk',E6:'Boeing E-6, posto di comando volante',E3TF:'Aereo radar E-3',E3CF:'Aereo radar E-3',C5M:'C-5 Galaxy, cargo gigante',C5:'C-5 Galaxy, cargo gigante',V22:'V-22, convertiplano',DC3:'DC-3, aereo storico',B17:'B-17, aereo storico',B29:'B-29, aereo storico',CONI:'Constellation, aereo storico',P51:'P-51, caccia storico',SPIT:'Spitfire, caccia storico',DC10:'DC-10, ormai raro',MD11:'MD-11, trireattore ormai raro',A388:'Airbus A380, il più grande aereo passeggeri',A342:'Airbus A340-200, ormai raro',B742:'Boeing 747-200, ormai raro'};
+// Solo questi modelli superano davvero i 45.000 piedi: per gli altri è un errore del dato.
+const HIGH=new Set('GLF4 GLF5 GLF6 GA5C GA6C GA7C GA8C GLEX GL5T GL6T GL7T C750 C700 C680 C68A FA7X FA8X F900 F2TH LJ35 LJ45 LJ60 LJ75 CL30 CL35 G280 U2 Q4 F15 F16 F22 F35 EUFI WB57'.split(' '));
+const modelName=a=>WIKI[a.type]||models[a.type]||a.type;
+let topOn=innerWidth>700,tops=[];
+function rankTop(){
+  const pool=planes.filter(ofKind),fly=pool.filter(a=>!a.ground),out=[],seen=new Set(),kinds={};
+  for(const a of planes)if(a.type&&!a.ground)kinds[a.type]=(kinds[a.type]||0)+1;
+  const add=(list,n,why,sos)=>{for(const a of list){if(n<=0)break;if(!a||seen.has(a))continue;seen.add(a);out.push({a,why:why(a),sos});n--}};
+  const order=Object.keys(SPECIAL),best=(l,k)=>l.reduce((m,a)=>!m||a[k]>m[k]?a:m,null);
+  add(pool.filter(a=>SQ[a.sq]).sort((a,b)=>b.ground<a.ground?-1:b.sq-a.sq),4,a=>SQ[a.sq],true);
+  // Al massimo due aerei per ogni modello speciale.
+  const used={};add(fly.filter(a=>SPECIAL[a.type]).sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type)).filter(a=>(used[a.type]=(used[a.type]||0)+1)<3),4,a=>SPECIAL[a.type]);
+  add([best(fly.filter(a=>a.gs<750&&a.alt>10000),'gs')],1,a=>`Il più veloce: ${fmt(a.gs*1.852)} km/h al suolo`);
+  add([best(fly.filter(a=>a.gs>50&&a.alt<(HIGH.has(a.type)?65000:45100)),'alt')],1,a=>`Il più in alto: ${fmt(a.alt)} ft`);
+  add(fly.filter(a=>a.mil&&a.type).sort((a,b)=>kinds[a.type]-kinds[b.type]),3,a=>'Militare, '+modelName(a));
+  add(fly.filter(a=>kinds[a.type]===1&&models[a.type]&&a.gs>120).sort((a,b)=>b.gs-a.gs),12-out.length,a=>`Unico rilevato in volo: ${modelName(a)}`);
+  return out;
+}
+function renderTop(){
+  if(!time)return;tops=rankTop();
+  $('top').innerHTML=`<div class="head"><h2>In evidenza</h2><p class="note">Codici di emergenza, aerei rari e primati nel mondo</p><button class="x" aria-label="Chiudi elenco">×</button></div><ol>${tops.map((t,i)=>`<li${t.sos?' class="sos"':''}><button data-i="${i}"><b>${esc(t.a.cs||t.a.reg||t.a.id.toUpperCase())}</b><span>${esc(t.a.type)}</span><small>${esc(t.why)}</small></button></li>`).join('')||'<li class="act note">Nessun volo particolare in questo momento</li>'}</ol>`;
+}
+function showTop(){$('top').hidden=!topOn||!!sel||!time;$('hot').setAttribute('aria-pressed',topOn&&!sel)}
 function select(a){
-  const id=sel?.id;sel=a||null;$('card').hidden=!sel;draw();if(!sel)return;
+  const id=sel?.id;sel=a||null;$('card').hidden=!sel;showTop();draw();if(!sel)return;
   const cell=(k,v,s)=>`<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s||'')}</small></dd></div>`;
   const vs=a.vs==null||a.ground?'':Math.abs(a.vs)<150?'Livellato':`${a.vs>0?'Sale':'Scende'} di ${fmt(Math.abs(a.vs))} ft/min`;
   $('card').innerHTML=`<div class="head"><h2>${esc(a.cs||a.id.toUpperCase())}</h2><p class="note">${esc((!a.mil&&airline(a))||(a.mil?'Operatore militare':'Compagnia non nota'))}</p>${a.mil?'<span class="tag">Militare</span>':''}<button class="x" aria-label="Chiudi scheda">×</button></div>
@@ -212,7 +243,7 @@ $('in').onclick=()=>zoomAt(.8);$('out').onclick=()=>zoomAt(-.8);
 $('go').innerHTML=ZONES.map((z,i)=>`<button data-i="${i}">${z[0]}</button>`).join('');
 $('go').onclick=e=>{const z=ZONES[e.target.dataset.i];if(z)goTo(z[1],z[2],z[3])};
 $('kind').innerHTML=KINDS.map((k,i)=>`<button data-i="${i}" aria-pressed="${!i}">${k}</button>`).join('');
-$('kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=+b.dataset.i;document.querySelectorAll('#kind button').forEach((x,i)=>x.setAttribute('aria-pressed',i===kind));draw()};
+$('kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=+b.dataset.i;document.querySelectorAll('#kind button').forEach((x,i)=>x.setAttribute('aria-pressed',i===kind));renderTop();draw()};
 $('bands').innerHTML=BANDS.map((b,i)=>`<button class="band" aria-pressed="true" data-i="${i}"><i></i><span>${b[0]}</span><b>0</b></button>`).join('');
 $('bands').onclick=e=>{const b=e.target.closest('.band');if(!b)return;const i=+b.dataset.i,on=hidden.delete(i);if(!on)hidden.add(i);b.setAttribute('aria-pressed',on);draw()};
 $('card').onclick=e=>{if(e.target.closest('.x'))select(null)};
@@ -227,10 +258,13 @@ $('q').oninput=$('q').onfocus=search;
 $('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click()};
 $('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=hits[b.dataset.i];$('res').hidden=true;$('q').blur();goTo(a.lon,a.lat,Math.max(view.z,7));select(a)};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#find'))$('res').hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('res').hidden)$('res').hidden=true;else select(null)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('res').hidden)$('res').hidden=true;else if(sel)select(null);else{topOn=false;showTop()}}});
 
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;draw()}
 addEventListener('resize',resize);resize();
+$('go').insertAdjacentHTML('beforeend','<button id="hot" aria-pressed="false">In evidenza</button>');
+$('hot').onclick=()=>{if(sel){topOn=true;select(null)}else{topOn=!topOn;showTop()}};
+$('top').onclick=e=>{if(e.target.closest('.x')){topOn=false;showTop();$('hot').focus();return}const b=e.target.closest('li button');if(!b)return;const a=tops[b.dataset.i].a;hidden.delete(a.band);document.querySelectorAll('.band')[a.band].setAttribute('aria-pressed',true);view={x:a.x,y:a.y,z:Math.max(view.z,6.5)};if(W<=700)view.y+=H*.25/size();select(a)};
 goTo(...ZONES[0].slice(1));
 try{const v=JSON.parse(localStorage.getItem('quota-vista'));if(v&&[v.x,v.y,v.z].every(Number.isFinite))view=v}catch{}
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -243,7 +277,7 @@ async function refresh(){
     const[[t,names],...rows]=await load('voli.json?t='+Math.floor(Date.now()/60000));
     if(t===time)return;
     time=t;models=names||{};planes=rows.map(([id,cs,co,lon,lat,alt,gs,trk,vs,sq,gr,reg,type,mil])=>{const a={id,cs,co,lon,lat,alt,gs,trk,vs,sq,reg:reg||'',type:type||'',mil:!!mil,ground:!!gr,x:mx(lon),y:my(lat)};a.band=bandOf(a);return a}).sort((a,b)=>b.ground-a.ground||(a.alt??0)-(b.alt??0));
-    move();if(sel)select(planes.find(a=>a.id===sel.id));draw();
+    move();renderTop();if(sel)select(planes.find(a=>a.id===sel.id));else showTop();draw();
   }catch{if(!time)$('info').innerHTML='<b>Voli non caricati. Riprovo tra poco.</b>'}
 }
 refresh();setInterval(()=>{if(!document.hidden)refresh()},120000);
