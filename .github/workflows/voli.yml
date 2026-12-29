@@ -21,6 +21,12 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - id: data
+        run: echo "settimana=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: archivio-${{ steps.data.outputs.settimana }}
       # Se OpenSky non risponde il lavoro si ferma e resta online la versione precedente.
       - run: node aggiorna.mjs || { sleep 30; node aggiorna.mjs; }
       - uses: actions/upload-pages-artifact@v3
