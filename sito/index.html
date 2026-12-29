@@ -82,6 +82,7 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 @media(max-width:700px){#mode{margin-left:auto}#mode button{min-height:40px}#find{flex:1 0 100%!important}#bands{display:none}.open #bands{display:block}#legend::after{content:'+';float:right}.open #legend::after{content:'−'}#go{max-width:calc(100% - 24px);overflow-x:auto!important}#go button{white-space:nowrap}}
 #legend{width:100%;padding:4px 0;border:0;background:none;text-align:left;font-weight:600}@media(max-width:700px){#legend{min-height:40px}}@media(min-width:701px){#legend{pointer-events:none}}
 #empty{left:50%;top:42%;transform:translate(-50%,-50%);width:300px;max-width:calc(100% - 24px);padding:14px 16px;text-align:center}#empty button{width:100%;min-height:44px;margin-top:10px;border:0;border-radius:4px;background:var(--mag);color:var(--on);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tabs button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--wash);color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -453,9 +454,9 @@ function embed(title,note,src){
 }
 function closeEmbed(){$('embed').hidden=true;$('embed').innerHTML='';back?.focus?.()}
 $('empty').querySelector('button').onclick=()=>world(['questa zona',+(view.x*360-180).toFixed(3),+latOf(view).toFixed(3),Math.max(2,Math.min(12,Math.round(view.z)))]);
-$('embed').onclick=e=>{if(e.target.closest('.x'))closeEmbed()};
+$('embed').onclick=e=>{const to=e.target.closest('[data-to]')?.dataset.to;if(to||e.target.closest('.x'))closeEmbed();if(to==='air')setMode('air');if(to==='sea')goTo(...SEAZ[0].slice(1,4))};
 const MTC=[['Merci','#4caf50'],['Cisterne','#e53935'],['Passeggeri','#3f51ff'],['Veloci','#f5c400'],['Rimorchi e speciali','#1fbcd2'],['Pesca','#f08060'],['Diporto','#d61fd6'],['Altre','#9aa0a6']];
-const world=z=>embed('Navi: '+z[0],`Diretta di <a href="https://www.marinetraffic.com" target="_blank" rel="noopener">MarineTraffic</a>. Qui i filtri di Quota non valgono e le militari non sono distinte.<ul>${MTC.map(m=>`<li><i style="background:${m[1]}"></i>${m[0]}</li>`).join('')}</ul>`,`https://www.marinetraffic.com/en/ais/embed/zoom:${z[3]}/centery:${z[2]}/centerx:${z[1]}/maptype:4/shownames:false/mmsi:0/shipid:0/fleet:/fleet_id:/vtypes:/showmenu:/remember:false`);
+const world=z=>embed('Navi: '+z[0],`<div class="tabs"><button data-to="air">Torna agli aerei</button><button data-to="sea">Filtra per tipo (Norvegia e Finlandia)</button></div>Diretta di <a href="https://www.marinetraffic.com" target="_blank" rel="noopener">MarineTraffic</a>. Qui i filtri di Quota non valgono e le militari non sono distinte.<ul>${MTC.map(m=>`<li><i style="background:${m[1]}"></i>${m[0]}</li>`).join('')}</ul>`,`https://www.marinetraffic.com/en/ais/embed/zoom:${z[3]}/centery:${z[2]}/centerx:${z[1]}/maptype:4/shownames:false/mmsi:0/shipid:0/fleet:/fleet_id:/vtypes:/showmenu:/remember:false`);
 
 let hits=[];
 function search(){
@@ -487,7 +488,9 @@ function setMode(m){
   order();renderTop();showTop();theme();if(sea){pollSea();fineCoast()}
 }
 $('legend').onclick=()=>$('legend').setAttribute('aria-expanded',$('scale').classList.toggle('open'));
-$('mode').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m&&m!==mode)setMode(m)};
+$('mode').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m||m===mode)return;
+  // Le navi si aprono sulla mappa mondiale, nella zona che si stava guardando.
+  const z=['tutto il mondo',+(view.x*360-180).toFixed(3),+latOf(view).toFixed(3),Math.max(2,Math.min(12,Math.round(view.z)))];setMode(m);if(m==='sea')world(z)};
 const hot=()=>{if(sel){topOn=true;select(null)}else{topOn=!topOn;showTop()}};
 $('top').onclick=e=>{if(e.target.closest('.x')){topOn=false;showTop();$('hot').focus();return}const b=e.target.closest('li button');if(!b)return;const a=tops[b.dataset.i].a;hidden.delete(a.band);document.querySelectorAll('.band')[a.band].setAttribute('aria-pressed',true);view={x:a.x,y:a.y,z:Math.max(view.z,6.5)};if(W<=700)view.y+=H*.25/size();select(a)};
 goTo(...AIRZ[0].slice(1));
