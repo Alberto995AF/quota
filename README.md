@@ -1,6 +1,6 @@
 # Quota
 
-Mappa mondiale del traffico aereo. Un'automazione scarica i voli circa ogni 15 minuti e ripubblica la pagina; tra un aggiornamento e l'altro le posizioni sono stimate da rotta e velocità.
+Mappa del traffico aereo e navale. Un'automazione scarica i voli circa ogni 15 minuti e ripubblica la pagina; tra un aggiornamento e l'altro le posizioni sono stimate da rotta e velocità.
 
 La scheda di un volo mostra la rotta abituale del nominativo, solo se è coerente con posizione e direzione dell'aereo.
 
@@ -10,7 +10,14 @@ La scheda di un volo mostra la rotta abituale del nominativo, solo se è coerent
 
 La fonte della diretta è adsb.fi: solo uso personale e non commerciale.
 
+## Navi
+
+Le navi di Norvegia e Finlandia arrivano in diretta nel browser, senza intermediari. Il tipo (merci, cisterne, militari…) è quello dichiarato via AIS. Per l'Italia e il resto del mondo si apre la mappa incorporabile di MarineTraffic. Il percorso reale dei voli si apre sulla mappa di TheAirTraffic.
+
 ## Fonti
+
+- Navi, Finlandia: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/marine-traffic/), CC BY 4.0
+- Navi, Norvegia: [Kystverket, Kystdatahuset](https://kystdatahuset.no), NLOD
 
 - Rotte: [adsbdb](https://www.adsbdb.com)
 - Diretta: [adsb.fi](https://adsb.fi), percorsi rilevati da OpenSky Network
