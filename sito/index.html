@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quota: traffico aereo</title>
+<meta name="claude:search" content="Mappa mondiale del traffico aereo con dati reali aggiornati circa ogni 15 minuti e posizioni stimate tra un aggiornamento e l'altro. Si sposta e si ingrandisce, si cercano i voli per nominativo, si filtrano per quota e si apre la scheda di ogni aereo. Aerei colorati per quota su una carta chiara o scura. Altri nomi: radar voli, flight tracker, mappa aerei.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#16283a,#edf3f7);--soft:light-dark(#4d6175,#a9bccb);--paper:light-dark(#fbfcfc,#14222f);--wash:light-dark(#e8eef2,#223444);--line:light-dark(#a9bac7,#3b5163);--sea:light-dark(#c6d9e5,#0b1620);--mag:light-dark(#b0186c,#ff6fb5);--on:light-dark(#fff,#14222f);--alert:#b42318}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font:16px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:1px}
+[hidden]{display:none!important}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.hit{cursor:pointer}
+.box{position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+#bar{top:12px;left:12px;display:flex;align-items:center;gap:14px;padding:8px 14px;max-width:calc(100% - 80px)}
+h1{font-size:25px;line-height:1;border-bottom:3px solid var(--mag);padding-bottom:2px}
+#find{position:relative}
+#q{width:210px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+#q::placeholder{color:var(--soft);opacity:1}
+#res{position:absolute;top:50px;left:0;width:270px;max-width:80vw;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden;z-index:5}
+#res button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;align-items:center;padding:0 12px;border:0;background:none;text-align:left}
+#res button:hover,#res button:focus-visible{background:var(--wash);outline-offset:-3px}
+#res span,#res p,.note{color:var(--soft)}#res p{padding:11px 12px}
+#info b{display:block;font-weight:600}#info span{color:var(--soft)}
+#zoom{top:12px;right:12px;display:grid;overflow:hidden}
+#zoom button{width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1}
+#zoom button+button{border-top:1px solid var(--line)}
+#zoom button:hover,#go button:hover,.band:hover,.x:hover{background:var(--wash)}
+#go{left:12px;bottom:34px;display:flex;overflow:hidden}
+#go button{min-height:44px;padding:0 13px;border:0;background:none}
+#go button+button{border-left:1px solid var(--line)}
+#scale{right:12px;bottom:34px;width:158px;padding:8px}
+#scale h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.band{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;width:100%;min-height:32px;padding:0 4px 0 0;border:0;background:none;text-align:left}
+.band i{align-self:stretch;background:var(--c)}.band span{white-space:nowrap}.band b{font-weight:500;color:var(--soft)}
+.band[aria-pressed=false] span{text-decoration:line-through;color:var(--soft)}
+.band[aria-pressed=false] i{background:repeating-linear-gradient(45deg,var(--c) 0 2px,transparent 2px 5px)}
+#card{top:86px;left:12px;width:310px;max-height:calc(100% - 180px);overflow-y:auto}
+.head{padding:12px 16px;position:relative}.head h2{font-size:30px;line-height:1.05;padding-right:40px}
+.x{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:4px;background:none;font-size:24px}
+.al{background:var(--alert);color:#fff;padding:8px 16px;font-weight:600}
+dl{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+dl div{padding:8px 16px;border-bottom:1px solid var(--line)}
+dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-height:1.2}dd small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.act{padding:14px 16px}.act a{display:grid;place-items:center;min-height:44px;margin-bottom:8px;border-radius:4px;background:var(--mag);color:var(--on);font-weight:600;text-decoration:none}
+#src{position:absolute;right:0;bottom:0;left:0;padding:3px 12px;font-size:13px;background:var(--paper);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#src a{color:inherit}
+@media(max-width:700px){
+#bar{right:68px;max-width:none;flex-wrap:wrap;gap:6px 12px;padding:8px 10px}#find{flex:1}#q{width:100%}#info{width:100%}#info b{display:inline}
+#go button{padding:0 10px}#scale{width:146px;bottom:88px}
+#card{top:auto;bottom:0;left:0;right:0;width:auto;max-height:56%;border-radius:10px 10px 0 0;z-index:6}
+}
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="Mappa degli aerei. Frecce per spostarsi, più e meno per lo zoom."></canvas>
+<header id="bar" class="box">
+  <h1>Quota</h1>
+  <div id="find"><input id="q" type="search" placeholder="Cerca un volo" aria-label="Cerca per nominativo, codice o paese" autocomplete="off" spellcheck="false"><ul id="res" hidden></ul></div>
+  <p id="info" role="status"><b>Carico i voli…</b></p>
+</header>
+<div id="zoom" class="box"><button id="in" aria-label="Ingrandisci">+</button><button id="out" aria-label="Rimpicciolisci">−</button></div>
+<nav id="go" class="box" aria-label="Zone"></nav>
+<section id="scale" class="box" aria-label="Filtro per quota"><h2>Quota, piedi</h2><div id="bands"></div></section>
+<aside id="card" class="box" hidden aria-label="Scheda dell'aereo"></aside>
+<footer id="src">Voli: <a href="https://opensky-network.org">OpenSky Network</a>. Confini: <a href="https://www.naturalearthdata.com">Natural Earth</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const fmt=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'});
+const cv=$('map'),g=cv.getContext('2d'),RAD=Math.PI/180;
+const BANDS=[['oltre 35.000',35000,'#4338b0','#a59cff'],['25–35.000',25000,'#0b6fa8','#58b8f0'],['15–25.000',15000,'#0b7f6b','#3fcdb0'],['5–15.000',5000,'#5f7d12','#b4d350'],['sotto 5.000',-1e9,'#c2480c','#ff9558'],['a terra',0,'#626b74','#94a2ae'],['ignota',0,'#8a5a78','#d39bbd']];
+const bandOf=a=>a.ground?5:a.alt==null?6:BANDS.findIndex(b=>a.alt>=b[1]);
+const ZONES=[['Florida',-83,24.49,7.6],['Italia',12.3,42.3,6],['Europa',10,49,4.6],['Mondo',10,25,2]];
+const SQ={7500:'Squawk 7500: interferenza illecita',7600:'Squawk 7600: avaria radio',7700:'Squawk 7700: emergenza'};
+// Compagnie dedotte dalle prime tre lettere del nominativo.
+const AIR={AAL:'American Airlines',DAL:'Delta Air Lines',UAL:'United Airlines',SWA:'Southwest Airlines',JBU:'JetBlue',NKS:'Spirit Airlines',FFT:'Frontier Airlines',ASA:'Alaska Airlines',AAY:'Allegiant Air',SKW:'SkyWest Airlines',RPA:'Republic Airways',ENY:'Envoy Air',FDX:'FedEx',UPS:'UPS Airlines',GTI:'Atlas Air',ACA:'Air Canada',WJA:'WestJet',VOI:'Volaris',VIV:'Viva',AMX:'Aeroméxico',CMP:'Copa Airlines',AVA:'Avianca',TAM:'LATAM Brasil',GLO:'GOL',AZU:'Azul',ITY:'ITA Airways',RYR:'Ryanair',EZY:'easyJet',EJU:'easyJet Europe',WZZ:'Wizz Air',WMT:'Wizz Air Malta',NOS:'Neos',DLH:'Lufthansa',EWG:'Eurowings',AFR:'Air France',KLM:'KLM',TRA:'Transavia',BAW:'British Airways',VIR:'Virgin Atlantic',IBE:'Iberia',VLG:'Vueling',TAP:'TAP Air Portugal',SWR:'SWISS',AUA:'Austrian Airlines',BEL:'Brussels Airlines',SAS:'SAS',FIN:'Finnair',LOT:'LOT',THY:'Turkish Airlines',PGT:'Pegasus',SXS:'SunExpress',AEE:'Aegean',UAE:'Emirates',ETD:'Etihad Airways',QTR:'Qatar Airways',SVA:'Saudia',FDB:'flydubai',ETH:'Ethiopian Airlines',AIC:'Air India',IGO:'IndiGo',AXB:'Air India Express',SIA:'Singapore Airlines',CPA:'Cathay Pacific',CCA:'Air China',CES:'China Eastern',CSN:'China Southern',CHH:'Hainan Airlines',ANA:'ANA',JAL:'Japan Airlines',KAL:'Korean Air',AAR:'Asiana Airlines',EVA:'EVA Air',CAL:'China Airlines',THA:'Thai Airways',QFA:'Qantas',JST:'Jetstar',VOZ:'Virgin Australia',ANZ:'Air New Zealand',CLX:'Cargolux',DHK:'DHL Air UK',BCS:'DHL (EAT Leipzig)'};
+const airline=a=>/^[A-Z]{3}\d/.test(a.cs)?AIR[a.cs.slice(0,3)]:'';
+// nome, longitudine, latitudine, zoom minimo
+const CITIES=[['Roma',12.5,41.9,3],['Milano',9.19,45.46,4.5],['Napoli',14.27,40.85,5.5],['Firenze',11.25,43.77,6],['Venezia',12.33,45.44,5.7],['Torino',7.68,45.07,6],['Bologna',11.34,44.49,6.3],['Palermo',13.36,38.12,5.5],['Cagliari',9.11,39.22,5.7],['Bari',16.87,41.12,6],['Parigi',2.35,48.86,3],['Londra',-.13,51.5,3],['Madrid',-3.7,40.42,3],['Barcellona',2.17,41.39,5],['Lisbona',-9.14,38.72,4],['Berlino',13.4,52.52,4],['Francoforte',8.68,50.11,5],['Monaco',11.58,48.14,5.3],['Zurigo',8.54,47.37,5.5],['Vienna',16.37,48.21,4.6],['Amsterdam',4.9,52.37,5],['Dublino',-6.26,53.35,4.5],['Copenaghen',12.57,55.68,4.5],['Stoccolma',18.07,59.33,4],['Oslo',10.75,59.91,4.5],['Helsinki',24.94,60.17,4.5],['Varsavia',21.01,52.23,4.5],['Budapest',19.04,47.5,5],['Bucarest',26.1,44.43,4.8],['Atene',23.73,37.98,4],['Istanbul',28.98,41.01,3.2],['Mosca',37.62,55.75,3],['Il Cairo',31.24,30.04,3],['Tunisi',10.18,36.81,5],['Algeri',3.06,36.75,4.8],['Casablanca',-7.59,33.57,4],['Lagos',3.38,6.52,3],['Nairobi',36.82,-1.29,3],['Johannesburg',28.05,-26.2,3],['Città del Capo',18.42,-33.92,4],['Dubai',55.27,25.2,3],['Riad',46.68,24.71,4],['Teheran',51.39,35.69,3.8],['Delhi',77.21,28.61,3],['Mumbai',72.88,19.08,3.6],['Bangkok',100.5,13.76,3],['Singapore',103.82,1.35,3],['Giacarta',106.85,-6.21,3.7],['Hong Kong',114.17,22.32,3.4],['Shanghai',121.47,31.23,3.6],['Pechino',116.4,39.9,3],['Seul',126.98,37.57,3.8],['Tokyo',139.69,35.69,3],['Manila',120.98,14.6,3.6],['Sydney',151.21,-33.87,3],['Melbourne',144.96,-37.81,4],['Perth',115.86,-31.95,3.5],['Auckland',174.76,-36.85,3.5],['New York',-74,40.71,3],['Boston',-71.06,42.36,5],['Washington',-77.04,38.91,5],['Atlanta',-84.39,33.75,4.3],['Chicago',-87.63,41.88,3.6],['Dallas',-96.8,32.78,4],['Houston',-95.37,29.76,4.8],['Denver',-104.99,39.74,4],['Los Angeles',-118.24,34.05,3],['San Francisco',-122.42,37.77,4],['Seattle',-122.33,47.61,4],['Toronto',-79.38,43.65,4.5],['Montréal',-73.57,45.5,5],['Vancouver',-123.12,49.28,5],['Miami',-80.19,25.76,4],['Tampa',-82.46,27.95,6],['Orlando',-81.38,28.54,6.3],['Key West',-81.78,24.56,6.5],['Fort Myers',-81.87,26.64,7],['L’Avana',-82.37,23.11,4.7],['Cancún',-86.85,21.16,5.5],['Nassau',-77.35,25.05,5.7],['Santa Clara',-79.97,22.41,7],['Città del Messico',-99.13,19.43,3],['Bogotá',-74.07,4.71,3.3],['Lima',-77.04,-12.05,3],['San Paolo',-46.63,-23.55,3],['Buenos Aires',-58.38,-34.6,3],['Santiago',-70.67,-33.45,4],['Honolulu',-157.86,21.31,3.5],['Anchorage',-149.9,61.22,3.5],['Reykjavík',-21.9,64.15,3.5]];
+const JET=new Path2D('M0-17c1.600 0 2.400 2.400 2.400 5v6.500L16 4v3L2.400 3v8L7 14.600V17L0 15l-7 2v-2.400L-2.400 11V3L-16 7V4L-2.400-5.500V-12c0-2.600.8-5 2.400-5z');
+
+let W=0,H=0,D=1,view={x:.5,y:.4,z:7.6},planes=[],land=null,borders=null,sel=null,time=0,queued=false,sprites=[],dark=false,saveT=0;
+const hidden=new Set();
+const mx=lon=>(lon+180)/360,my=lat=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*RAD);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+const size=()=>256*2**view.z,minZ=()=>Math.max(1,Math.log2(Math.max(W/3,H)/256));
+function clamp(){view.z=Math.max(minZ(),Math.min(11,view.z));const h=H/2/size();view.y=Math.max(h,Math.min(1-h,view.y));view.x=((view.x%1)+1)%1}
+// Posizione sullo schermo, nella copia del mondo più vicina al centro.
+function scr(p){let d=p.x-view.x;d-=Math.round(d);return[W/2+d*size(),H/2+(p.y-view.y)*size()]}
+function zoomAt(f,cx=W/2,cy=H/2){const a=size(),x=view.x+(cx-W/2)/a,y=view.y+(cy-H/2)/a;view.z=Math.max(minZ(),Math.min(11,view.z+f));const b=size();view.x=x-(cx-W/2)/b;view.y=y-(cy-H/2)/b;draw()}
+function goTo(lon,lat,z){view={x:mx(lon),y:my(lat),z:z-(W<700?.7:0)};draw()}
+
+function theme(){
+  dark=getComputedStyle(document.documentElement).colorScheme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
+  sprites=BANDS.map(b=>{const c=document.createElement('canvas');c.width=c.height=80;const k=c.getContext('2d');k.translate(40,40);k.scale(2,2);k.lineJoin='round';k.lineWidth=3;k.strokeStyle=dark?'#0b1620':'#fff';k.stroke(JET);k.fillStyle=b[dark?3:2];k.fill(JET);return c});
+  document.querySelectorAll('.band').forEach((e,i)=>e.style.setProperty('--c',BANDS[i][dark?3:2]));draw();
+}
+function draw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
+function paint(){
+  queued=false;if(!W)return;clamp();
+  const S=size(),C=dark?{sea:'#0b1620',land:'#1d2e3b',line:'#3d5465',grid:'#152634',txt:'#c6d4df',halo:'#0b1620',mag:'#ff6fb5'}:{sea:'#c6d9e5',land:'#f0f3ee',line:'#9fb0ba',grid:'#b7cddb',txt:'#33475a',halo:'#fff',mag:'#b0186c'};
+  g.setTransform(D,0,0,D,0,0);g.fillStyle=C.sea;g.fillRect(0,0,W,H);
+  const step=view.z<4?30:view.z<6?10:view.z<8?5:1;g.strokeStyle=C.grid;g.lineWidth=1;g.beginPath();
+  for(let l=-180;l<180;l+=step){const X=W/2+(mx(l)-view.x)*S;for(const o of[-S,0,S])if(X+o>0&&X+o<W){g.moveTo(X+o,0);g.lineTo(X+o,H)}}
+  for(let l=-80;l<=80;l+=step){const Y=H/2+(my(l)-view.y)*S;if(Y>0&&Y<H){g.moveTo(0,Y);g.lineTo(W,Y)}}g.stroke();
+  if(land)for(const o of[-1,0,1]){const X=W/2+(o-view.x)*S;if(X-S>W||X+2*S<0)continue;const k=S/4096;g.setTransform(D*k,0,0,D*k,D*X,D*(H/2-view.y*S));g.fillStyle=C.land;g.fill(land,'evenodd');g.strokeStyle=C.line;g.lineWidth=1/k;g.stroke(borders);g.lineWidth=.8/k;g.stroke(land)}
+  g.setTransform(D,0,0,D,0,0);
+  const label=(t,x,y,col)=>{g.lineJoin='round';g.lineWidth=3;g.strokeStyle=C.halo;g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)};
+  const count=BANDS.map(()=>0),shown=[];
+  for(const a of planes){const[x,y]=scr(a);if(x<-15||x>W+15||y<-15||y>H+15)continue;if(x>=0&&x<=W&&y>=0&&y<=H)count[a.band]++;if(!hidden.has(a.band)||a===sel)shown.push([a,x,y])}
+  g.font='600 14px "Barlow Semi Condensed",sans-serif';g.textAlign='center';
+  for(const c of CITIES)if(view.z>=c[3]){const[x,y]=scr({x:mx(c[1]),y:my(c[2])});if(x<0||x>W||y<0||y>H)continue;g.fillStyle=C.txt;g.beginPath();g.arc(x,y,2.2,0,7);g.fill();label(c[0],x,y-7,C.txt)}
+  const px=Math.max(11,Math.min(38,9+(view.z-1.5)*3.4));
+  g.font='500 13px "Barlow Semi Condensed",sans-serif';
+  if(view.z>=7.4){const used=[];for(const[a,x,y]of[...shown].sort((p,q)=>(q[0]===sel)-(p[0]===sel))){if(!a.cs||a.ground)continue;const Y=y+px/2+12;if(used.some(u=>Math.abs(u[0]-x)<54&&Math.abs(u[1]-Y)<15))continue;used.push([x,Y]);label(a.cs,x,Y,C.txt)}}
+  if(sel){const[x,y]=scr(sel);g.fillStyle=dark?'rgba(255,111,181,.22)':'rgba(255,255,255,.75)';g.strokeStyle=C.mag;g.lineWidth=2.500;g.beginPath();g.arc(x,y,Math.max(16,px*.66),0,7);g.fill();g.stroke()}
+  for(const[a,x,y]of shown){const r=(a.trk??0)*RAD,c=Math.cos(r)*D,s=Math.sin(r)*D;g.setTransform(c,s,-s,c,x*D,y*D);const q=a===sel?Math.max(24,px):px;g.drawImage(sprites[a.band],-q/2,-q/2,q,q)}
+  g.setTransform(D,0,0,D,0,0);
+  document.querySelectorAll('.band b').forEach((e,i)=>e.textContent=fmt(count[i]));
+  if(time){const n=count.reduce((t,c,i)=>hidden.has(i)?t:t+c,0),w=new Date(time*1000).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});const h=`<b>${fmt(n)} aerei nella vista</b> <span>${Date.now()/1000-time>2700?'Dati vecchi, del':'Dati del'} ${esc(w)}, posizioni stimate</span>`;if($('info').dataset.h!==h){$('info').innerHTML=h;$('info').dataset.h=h}}
+  clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('quota-vista',JSON.stringify(view))}catch{}},400);
+}
+// Posizione stimata da rotta e velocità, per 30 minuti al massimo.
+function move(){
+  const h=Math.min(1800,Math.max(0,Date.now()/1000-time))/3600;
+  for(const a of planes){if(a.ground||!a.gs||a.trk==null)continue;const d=a.gs*h/60;a.x=mx(a.lon+d*Math.sin(a.trk*RAD)/Math.max(.05,Math.cos(a.lat*RAD)));a.y=my(a.lat+d*Math.cos(a.trk*RAD))}
+}
+function select(a){
+  sel=a||null;$('card').hidden=!sel;draw();if(!sel)return;
+  const cell=(k,v,s)=>`<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s||'')}</small></dd></div>`;
+  const vs=a.vs==null||a.ground?'':Math.abs(a.vs)<150?'Livellato':`${a.vs>0?'Sale':'Scende'} di ${fmt(Math.abs(a.vs))} ft/min`;
+  $('card').innerHTML=`<div class="head"><h2>${esc(a.cs||a.id.toUpperCase())}</h2><p class="note">${esc(airline(a)||'Compagnia non nota')}</p><button class="x" aria-label="Chiudi scheda">×</button></div>
+  ${SQ[a.sq]?`<p class="al">${SQ[a.sq]}</p>`:''}<dl>
+  ${cell('Quota',a.ground?'A terra':a.alt==null?'n/d':fmt(a.alt)+' ft',a.ground||a.alt==null?'':fmt(a.alt*.3048)+' m')}
+  ${cell('Velocità al suolo',a.gs==null?'n/d':fmt(a.gs)+' kt',a.gs==null?'':fmt(a.gs*1.852)+' km/h')}
+  ${cell('Prua',a.trk==null?'n/d':a.trk%360+'°',vs)}${cell('Squawk',a.sq||'n/d')}
+  ${cell('Codice ICAO',a.id.toUpperCase())}${cell('Registrato in',a.co||'n/d')}</dl>
+  <div class="act"><a href="https://globe.adsb.fi/?icao=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Dov'è adesso su adsb.fi</a><p class="note">Valori dell'ultimo aggiornamento, posizione sulla mappa stimata. Il link apre la posizione in tempo reale, se l'aereo è ancora in volo.</p></div>`;
+  $('card').scrollTop=0;
+}
+function near(x,y,r=20){let b=null,m=r;for(const a of planes){if(hidden.has(a.band)&&a!==sel)continue;const p=scr(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;b=a}}return b}
+
+/* puntatori: trascina, tocca, pizzica */
+const ptr=new Map();let moved=0;
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch{}if(!ptr.size)moved=0;ptr.set(e.pointerId,[e.clientX,e.clientY]);$('res').hidden=true});
+cv.addEventListener('pointermove',e=>{
+  const o=ptr.get(e.pointerId);if(!o){if(e.pointerType==='mouse')cv.classList.toggle('hit',!!near(e.clientX,e.clientY,14));return}
+  const n=[e.clientX,e.clientY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.hypot(dx,dy);
+  if(ptr.size===2){const q=[...ptr].find(p=>p[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(n[0]-q[0],n[1]-q[1]);moved+=10;view.x-=dx/2/size();view.y-=dy/2/size();if(d0>10&&d1>10)zoomAt(Math.log2(d1/d0),(n[0]+q[0])/2,(n[1]+q[1])/2)}
+  else if(ptr.size===1&&moved>4){view.x-=dx/size();view.y-=dy/size();draw()}
+  ptr.set(e.pointerId,n);
+});
+const up=e=>{if(ptr.delete(e.pointerId)&&e.type==='pointerup'&&!ptr.size&&moved<=6)select(near(e.clientX,e.clientY))};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.max(-.6,Math.min(.6,-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.012:.003))),e.clientX,e.clientY)},{passive:false});
+cv.addEventListener('keydown',e=>{const s=80/size(),k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){e.preventDefault();view.x+=k[0];view.y+=k[1];draw()}else if(e.key==='+'||e.key==='=')zoomAt(.6);else if(e.key==='-')zoomAt(-.6)});
+$('in').onclick=()=>zoomAt(.8);$('out').onclick=()=>zoomAt(-.8);
+$('go').innerHTML=ZONES.map((z,i)=>`<button data-i="${i}">${z[0]}</button>`).join('');
+$('go').onclick=e=>{const z=ZONES[e.target.dataset.i];if(z)goTo(z[1],z[2],z[3])};
+$('bands').innerHTML=BANDS.map((b,i)=>`<button class="band" aria-pressed="true" data-i="${i}"><i></i><span>${b[0]}</span><b>0</b></button>`).join('');
+$('bands').onclick=e=>{const b=e.target.closest('.band');if(!b)return;const i=+b.dataset.i,on=hidden.delete(i);if(!on)hidden.add(i);b.setAttribute('aria-pressed',on);draw()};
+$('card').onclick=e=>{if(e.target.closest('.x'))select(null)};
+
+let hits=[];
+function search(){
+  const q=$('q').value.trim().toUpperCase();$('res').hidden=!q;if(!q)return;
+  hits=planes.map(a=>[a,a.cs.startsWith(q)?0:a.id.toUpperCase()===q?0:(airline(a)||'').toUpperCase().includes(q)?1:a.cs.includes(q)?2:a.co.toUpperCase().startsWith(q)?3:9]).filter(h=>h[1]<9).sort((a,b)=>a[1]-b[1]||a[0].cs.localeCompare(b[0].cs)).slice(0,7).map(h=>h[0]);
+  $('res').innerHTML=hits.length?hits.map((a,i)=>`<li><button data-i="${i}">${esc(a.cs||a.id.toUpperCase())}<span>${esc(airline(a)||a.co)}</span></button></li>`).join(''):'<li><p>Nessun aereo trovato</p></li>';
+}
+$('q').oninput=$('q').onfocus=search;
+$('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click()};
+$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=hits[b.dataset.i];$('res').hidden=true;$('q').blur();goTo(a.lon,a.lat,Math.max(view.z,7));select(a)};
+addEventListener('pointerdown',e=>{if(!e.target.closest('#find'))$('res').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('res').hidden)$('res').hidden=true;else select(null)}});
+
+function resize(){W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;draw()}
+addEventListener('resize',resize);resize();
+goTo(...ZONES[0].slice(1));
+try{const v=JSON.parse(localStorage.getItem('quota-vista'));if(v&&[v.x,v.y,v.z].every(Number.isFinite))view=v}catch{}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);theme();
+document.fonts?.ready.then(draw);
+
+const load=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
+async function refresh(){
+  try{
+    const[[t],...rows]=await load('voli.json?t='+Math.floor(Date.now()/60000));
+    if(t===time)return;
+    time=t;planes=rows.map(([id,cs,co,lon,lat,alt,gs,trk,vs,sq,gr])=>{const a={id,cs,co,lon,lat,alt,gs,trk,vs,sq,ground:!!gr,x:mx(lon),y:my(lat)};a.band=bandOf(a);return a}).sort((a,b)=>b.ground-a.ground||(a.alt??0)-(b.alt??0));
+    move();if(sel)select(planes.find(a=>a.id===sel.id));draw();
+  }catch{if(!time)$('info').innerHTML='<b>Voli non caricati. Riprovo tra poco.</b>'}
+}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},120000);
+setInterval(()=>{if(!document.hidden&&time){move();draw()}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+load('mondo.json').then(t=>{
+  // Coordinate su una griglia 4096: evita di perdere precisione nei tracciati.
+  const path=lines=>{const p=new Path2D();for(const l of lines){let prev=null;for(const[lon,lat]of l){const X=mx(lon)*4096,Y=my(lat)*4096;if(prev==null||Math.abs(X-prev)>2048)p.moveTo(X,Y);else p.lineTo(X,Y);prev=X}}return p};
+  // I contorni che superano il 180° meridiano proseguono nella copia accanto; l'Antartide si chiude dal basso.
+  const area=rings=>{const p=new Path2D();for(const l of rings){let prev=null,off=0,first=0;for(const[lon,lat]of l){let X=mx(lon)*4096+off;const Y=my(lat)*4096;if(prev==null){first=X;p.moveTo(X,Y)}else{if(X-prev>2048){X-=4096;off-=4096}else if(X-prev<-2048){X+=4096;off+=4096}p.lineTo(X,Y)}prev=X}if(Math.abs(prev-first)>2048){p.lineTo(prev,4200);p.lineTo(first,4200)}p.closePath()}return p};
+  land=area(topojson.feature(t,t.objects.land).features?.flatMap(f=>f.geometry.coordinates.flat())??topojson.feature(t,t.objects.land).geometry.coordinates.flat());
+  borders=path(topojson.mesh(t,t.objects.countries,(a,b)=>a!==b).coordinates);draw();
+}).catch(()=>{$('src').prepend('Cartina non caricata. ')});
+}
+</script>
+</body>
+</html>
