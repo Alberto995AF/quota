@@ -81,6 +81,7 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 .act button{display:block;width:100%;min-height:44px;margin-bottom:8px;border:0;border-radius:4px;background:var(--mag);color:var(--on);font-weight:600}
 @media(max-width:700px){#mode{margin-left:auto}#mode button{min-height:40px}#find{flex:1 0 100%!important}#bands{display:none}.open #bands{display:block}#legend::after{content:'+';float:right}.open #legend::after{content:'−'}#go{max-width:calc(100% - 24px);overflow-x:auto!important}#go button{white-space:nowrap}}
 #legend{width:100%;padding:4px 0;border:0;background:none;text-align:left;font-weight:600}@media(max-width:700px){#legend{min-height:40px}}@media(min-width:701px){#legend{pointer-events:none}}
+#empty{left:50%;top:42%;transform:translate(-50%,-50%);width:300px;max-width:calc(100% - 24px);padding:14px 16px;text-align:center}#empty button{width:100%;min-height:44px;margin-top:10px;border:0;border-radius:4px;background:var(--mag);color:var(--on);font-weight:600}
 </style>
 </head>
 <body>
@@ -96,6 +97,7 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 <section id="scale" class="box" aria-label="Filtri"><div id="kind" role="group" aria-label="Civili o militari"></div><h2><button id="legend">Quota, piedi</button></h2><div id="bands"></div></section>
 <aside id="card" class="box" hidden aria-label="Scheda"></aside>
 <aside id="top" class="box" hidden aria-label="Voli in evidenza"></aside>
+<div id="empty" class="box" role="status" hidden><p></p><button>Vedi le navi di questa zona</button></div>
 <section id="embed" hidden aria-label="Mappa esterna"></section>
 <footer id="src"></footer>
 
@@ -107,7 +109,7 @@ const fmt=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'});
 const cv=$('map'),base=document.createElement('canvas'),RAD=Math.PI/180;let g=cv.getContext('2d');
 const AIRB=[['oltre 35.000',35000,'#4338b0','#a59cff'],['25–35.000',25000,'#0b6fa8','#58b8f0'],['15–25.000',15000,'#0b7f6b','#3fcdb0'],['5–15.000',5000,'#5f7d12','#b4d350'],['sotto 5.000',-1e9,'#c2480c','#ff9558'],['a terra',0,'#626b74','#94a2ae'],['ignota',0,'#8a5a78','#d39bbd']];
 const SEAB=[['Merci',0,'#2f7d32','#7fd183'],['Cisterne',0,'#b3261e','#ff8a80'],['Passeggeri',0,'#1857b8','#7db2ff'],['Pesca',0,'#b4540a','#ffa45c'],['Militari',0,'#16283a','#ffffff'],['Polizia e soccorso',0,'#a3107c','#ff86d8'],['Servizio',0,'#0b7382','#4fd0e0'],['Diporto',0,'#6b3fc4','#bfa2ff'],['Altre, ignote',0,'#626b74','#94a2ae']];
-let BANDS=AIRB,mode='air',seaTime=0,fine=null,fineAsked=false;
+let BANDS=AIRB,mode='air',seaTime=0,seaFail=false,fine=null,fineAsked=false;
 const bandOf=a=>a.ground?5:a.alt==null?6:AIRB.findIndex(b=>a.alt>=b[1]);
 const AIRZ=[['Florida',-83,24.49,7.6],['Italia',12.3,42.3,6],['Europa',10,49,4.6],['Mondo',10,25,2]];
 // Il quarto valore dopo lo zoom indica una zona coperta solo dalla mappa di MarineTraffic.
@@ -174,8 +176,12 @@ function paint(){
   if(sel)plane(sel,...scr(sel));
   g.setTransform(D,0,0,D,0,0);
   document.querySelectorAll('.band b').forEach((e,i)=>{const t=fmt(count[i]);if(e.textContent!==t)e.textContent=t});
+  // Fuori dalla copertura la mappa sarebbe vuota: si propone MarineTraffic sulla stessa zona.
+  const here=mode!=='sea'||planes.some(a=>{const[x,y]=scr(a);return x>0&&x<W&&y>0&&y<H}),lost=mode==='sea'&&!sel&&!here&&(seaTime>0||seaFail);
+  if($('empty').hidden===lost){$('empty').hidden=!lost}
+  if(lost){const t=seaTime?'Qui Quota non ha dati sulle navi: la sua diretta copre solo Norvegia e Finlandia.':'Le fonti delle navi non rispondono. Riprovo da solo.',e=$('empty').firstElementChild;if(e.textContent!==t)e.textContent=t}
   if(time||live||mode==='sea'){const n=count.reduce((t,c,i)=>hidden.has(i)?t:t+c,0),now=Date.now()/1000,w=new Date(time*1000).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-    const st=mode==='sea'?(seaTime?(now-seaTime<240?'<i class="on"></i>In diretta, Norvegia e Finlandia':'Dati fermi, riprovo'):'Carico le navi…'):isLive()?'<i class="on"></i>In diretta'+(view.z<6.3?' al centro della mappa':''):now-time>LIMIT?`Aerei fermi: dati del ${esc(w)}`:`Dati del ${esc(w)}, posizioni stimate`;
+    const st=mode==='sea'?(seaTime?(now-seaTime>240?'Dati fermi, riprovo':here?'<i class="on"></i>In diretta, Norvegia e Finlandia':'Zona senza dati in Quota'):seaFail?'Fonti non raggiungibili, riprovo':'Carico le navi…'):isLive()?'<i class="on"></i>In diretta'+(view.z<6.3?' al centro della mappa':''):now-time>LIMIT?`Aerei fermi: dati del ${esc(w)}`:`Dati del ${esc(w)}, posizioni stimate`;
     const h=`<b>${fmt(n)} ${(mode==='sea'?['navi','civili','militari']:['aerei','civili','militari'])[kind]} nella vista</b> <span>${st}</span>`;if($('info').dataset.h!==h){$('info').innerHTML=h;$('info').dataset.h=h}}
 }
 // Posizione stimata da rotta e velocità, per 30 minuti al massimo dall'ultimo rilevamento.
@@ -378,7 +384,7 @@ async function pollSea(){
   if(now-fiAt>28000){fiAt=now;jobs.push(finland())}
   if(now-noAt>88000){noAt=now;jobs.push(norway())}
   const show=()=>{seaTime=Date.now()/1000;for(const[id,a]of ships)if(a!==sel&&seaTime-a.t>1800)ships.delete(id);if(mode!=='sea')return;order();if(sel?.ship&&$('facts'))$('facts').innerHTML=shipFacts(sel);draw()};
-  await Promise.all(jobs.map(j=>j.then(show,()=>{})));seaBusy=false;
+  const ok=await Promise.all(jobs.map(j=>j.then(()=>{show();return true},()=>false)));if(jobs.length){seaFail=!ok.includes(true);if(seaFail)draw()}seaBusy=false;
 }
 setInterval(pollSea,10000);
 function shipFacts(a){
@@ -442,10 +448,11 @@ $('card').onclick=e=>{if(e.target.closest('.x'))select(null);else if(e.target.cl
 /* mappe di altri siti, solo su richiesta */
 let back=null;
 function embed(title,note,src){
-  back=document.activeElement;$('embed').innerHTML=`<header><h2>${title}</h2><div class="note">${note}</div><button class="x" aria-label="Torna a Quota">×</button></header><iframe src="${esc(src)}" title="${title}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  back=document.activeElement;$('embed').innerHTML=`<header><h2>${title}</h2><div class="note">${note}</div><button class="x" aria-label="Torna a Quota">×</button></header><iframe src="${esc(src)}" title="${title}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
   $('embed').hidden=false;$('embed').querySelector('.x').focus();
 }
 function closeEmbed(){$('embed').hidden=true;$('embed').innerHTML='';back?.focus?.()}
+$('empty').querySelector('button').onclick=()=>world(['questa zona',+(view.x*360-180).toFixed(3),+latOf(view).toFixed(3),Math.max(2,Math.min(12,Math.round(view.z)))]);
 $('embed').onclick=e=>{if(e.target.closest('.x'))closeEmbed()};
 const MTC=[['Merci','#4caf50'],['Cisterne','#e53935'],['Passeggeri','#3f51ff'],['Veloci','#f5c400'],['Rimorchi e speciali','#1fbcd2'],['Pesca','#f08060'],['Diporto','#d61fd6'],['Altre','#9aa0a6']];
 const world=z=>embed('Navi: '+z[0],`Diretta di <a href="https://www.marinetraffic.com" target="_blank" rel="noopener">MarineTraffic</a>. Qui i filtri di Quota non valgono e le militari non sono distinte.<ul>${MTC.map(m=>`<li><i style="background:${m[1]}"></i>${m[0]}</li>`).join('')}</ul>`,`https://www.marinetraffic.com/en/ais/embed/zoom:${z[3]}/centery:${z[2]}/centerx:${z[1]}/maptype:4/shownames:false/mmsi:0/shipid:0/fleet:/fleet_id:/vtypes:/showmenu:/remember:false`);
