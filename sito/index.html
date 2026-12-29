@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quota: traffico aereo</title>
-<meta name="claude:search" content="Mappa mondiale del traffico aereo con dati reali aggiornati circa ogni 15 minuti e posizioni stimate tra un aggiornamento e l'altro. Si sposta e si ingrandisce, si cercano i voli per nominativo, si filtrano per quota e tra civili e militari, e si apre la scheda di ogni aereo con modello e foto di esempio. Un elenco mette in evidenza emergenze, aerei rari, militari e primati del momento. Aerei colorati per quota su una carta chiara o scura. Altri nomi: radar voli, flight tracker, mappa aerei.">
+<meta name="claude:search" content="Mappa mondiale del traffico aereo con dati reali aggiornati circa ogni 15 minuti e posizioni stimate tra un aggiornamento e l'altro. Si sposta e si ingrandisce, si cercano i voli per nominativo, si filtrano per quota e tra civili e militari, e si apre la scheda di ogni aereo con rotta, modello e foto di esempio. Un elenco mette in evidenza emergenze, aerei rari, militari e primati del momento. Aerei colorati per quota su una carta chiara o scura. Altri nomi: radar voli, flight tracker, mappa aerei.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--ink:light-dark(#16283a,#edf3f7);--soft:light-dark(#4d6175,#a9bccb);--paper:light-dark(#fbfcfc,#14222f);--wash:light-dark(#e8eef2,#223444);--line:light-dark(#a9bac7,#3b5163);--sea:light-dark(#c6d9e5,#0b1620);--mag:light-dark(#b0186c,#ff6fb5);--on:light-dark(#fff,#14222f);--alert:#b42318}
@@ -69,6 +69,11 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 #go button{padding:0 9px}#scale{width:172px;bottom:88px}
 #card,#top{top:auto;bottom:0;left:0;right:0;width:auto;max-height:56%;border-radius:10px 10px 0 0;z-index:6}
 }
+#way{padding:10px 14px 4px}#way .ends{display:flex;justify-content:space-between;gap:12px}#way .ends span{font-size:14px;color:var(--soft)}#way .ends span+span{text-align:right}#way .ends b{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
+#way .bar{height:4px;margin:8px 0 6px;background:var(--wash)}#way .bar i{display:block;height:100%;background:var(--mag)}
+#fit{margin:6px 0 4px;padding:8px 12px;min-height:40px;border:1px solid var(--line);background:var(--wash);font-weight:600}
+#info .on{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;background:#1f9d55}
+@media(min-width:701px) and (max-width:1000px){body:has(#card:not([hidden])) #scale{display:none}}
 </style>
 </head>
 <body>
@@ -83,14 +88,14 @@ dt{color:var(--soft);font-size:15px}dd{font-size:20px;font-weight:600;line-heigh
 <section id="scale" class="box" aria-label="Filtri"><div id="kind" role="group" aria-label="Tipo di volo"></div><h2>Quota, piedi</h2><div id="bands"></div></section>
 <aside id="card" class="box" hidden aria-label="Scheda dell'aereo"></aside>
 <aside id="top" class="box" hidden aria-label="Voli in evidenza"></aside>
-<footer id="src">Voli: <a href="https://opensky-network.org">OpenSky Network</a>, <a href="https://adsb.lol">adsb.lol</a>. Modelli: <a href="https://github.com/wiedehopf/tar1090-db">Mictronics</a>. Confini: <a href="https://www.naturalearthdata.com">Natural Earth</a></footer>
+<footer id="src">Voli: <a href="https://opensky-network.org">OpenSky Network</a>, <a href="https://adsb.lol">adsb.lol</a>, <a href="https://adsb.fi">adsb.fi</a>. Rotte: <a href="https://www.adsbdb.com">adsbdb</a>. Modelli: <a href="https://github.com/wiedehopf/tar1090-db">Mictronics</a>. Confini: <a href="https://www.naturalearthdata.com">Natural Earth</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const fmt=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'});
-const cv=$('map'),g=cv.getContext('2d'),RAD=Math.PI/180;
+const cv=$('map'),base=document.createElement('canvas'),RAD=Math.PI/180;let g=cv.getContext('2d');
 const BANDS=[['oltre 35.000',35000,'#4338b0','#a59cff'],['25–35.000',25000,'#0b6fa8','#58b8f0'],['15–25.000',15000,'#0b7f6b','#3fcdb0'],['5–15.000',5000,'#5f7d12','#b4d350'],['sotto 5.000',-1e9,'#c2480c','#ff9558'],['a terra',0,'#626b74','#94a2ae'],['ignota',0,'#8a5a78','#d39bbd']];
 const bandOf=a=>a.ground?5:a.alt==null?6:BANDS.findIndex(b=>a.alt>=b[1]);
 const ZONES=[['Florida',-83,24.49,7.6],['Italia',12.3,42.3,6],['Europa',10,49,4.6],['Mondo',10,25,2]];
@@ -108,15 +113,15 @@ for(const l of `Airbus A220:BCS1 BCS3|Airbus A300:A306 A30B|Airbus A310:A310|Air
 const DELTA=new Path2D('M0-17c1.200 1.500 2 4 2.300 7L4-3 15 9v3L4 10.500 6 15v2L0 15l-6 2v-2l2-4.500L-15 12V9L-4-3l1.700-7c.3-3 1.100-5.500 2.300-7z');
 const JET=new Path2D('M0-17c1.600 0 2.400 2.400 2.400 5v6.500L16 4v3L2.400 3v8L7 14.600V17L0 15l-7 2v-2.400L-2.400 11V3L-16 7V4L-2.400-5.500V-12c0-2.600.8-5 2.400-5z');
 
-let W=0,H=0,D=1,view={x:.5,y:.4,z:7.6},planes=[],land=null,borders=null,sel=null,time=0,queued=false,sprites=[],models={},kind=0,dark=false,saveT=0;
+let W=0,H=0,D=1,view={x:.5,y:.4,z:7.6},planes=[],land=null,borders=null,sel=null,time=0,queued=false,sprites=[],models={},byId=new Map(),relay='',live=null,liveBusy=false,baseKey='',now0=0,kind=0,dark=false,saveT=0;
 const hidden=new Set();
 const ofKind=a=>!kind||(kind===2)===a.mil;
 const mx=lon=>(lon+180)/360,my=lat=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*RAD);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 const size=()=>256*2**view.z,minZ=()=>Math.max(1,Math.log2(Math.max(W/3,H)/256));
-function clamp(){view.z=Math.max(minZ(),Math.min(11,view.z));const h=H/2/size();view.y=Math.max(h,Math.min(1-h,view.y));view.x=((view.x%1)+1)%1}
+function clamp(){view.z=Math.max(minZ(),Math.min(12,view.z));const h=H/2/size();view.y=Math.max(h,Math.min(1-h,view.y));view.x=((view.x%1)+1)%1}
 // Posizione sullo schermo, nella copia del mondo più vicina al centro.
 function scr(p){let d=p.x-view.x;d-=Math.round(d);return[W/2+d*size(),H/2+(p.y-view.y)*size()]}
-function zoomAt(f,cx=W/2,cy=H/2){const a=size(),x=view.x+(cx-W/2)/a,y=view.y+(cy-H/2)/a;view.z=Math.max(minZ(),Math.min(11,view.z+f));const b=size();view.x=x-(cx-W/2)/b;view.y=y-(cy-H/2)/b;draw()}
+function zoomAt(f,cx=W/2,cy=H/2){const a=size(),x=view.x+(cx-W/2)/a,y=view.y+(cy-H/2)/a;view.z=Math.max(minZ(),Math.min(12,view.z+f));const b=size();view.x=x-(cx-W/2)/b;view.y=y-(cy-H/2)/b;draw()}
 function goTo(lon,lat,z){view={x:mx(lon),y:my(lat),z:z-(W<700?.7:0)};draw()}
 
 function theme(){
@@ -126,14 +131,17 @@ function theme(){
 }
 function draw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 function paint(){
-  queued=false;if(!W)return;clamp();
+  queued=false;if(!W)return;clamp();move();
   const S=size(),C=dark?{sea:'#0b1620',land:'#1d2e3b',line:'#3d5465',grid:'#152634',txt:'#c6d4df',halo:'#0b1620',mag:'#ff6fb5'}:{sea:'#c6d9e5',land:'#f0f3ee',line:'#9fb0ba',grid:'#b7cddb',txt:'#33475a',halo:'#fff',mag:'#b0186c'};
+  const main=g,key=[view.x,view.y,view.z,W,H,D,dark,!!land].join();
+  if(key!==baseKey){baseKey=key;base.width=W*D;base.height=H*D;g=base.getContext('2d');
   g.setTransform(D,0,0,D,0,0);g.fillStyle=C.sea;g.fillRect(0,0,W,H);
   const step=view.z<4?30:view.z<6?10:view.z<8?5:1;g.strokeStyle=C.grid;g.lineWidth=1;g.beginPath();
   for(let l=-180;l<180;l+=step){const X=W/2+(mx(l)-view.x)*S;for(const o of[-S,0,S])if(X+o>0&&X+o<W){g.moveTo(X+o,0);g.lineTo(X+o,H)}}
   for(let l=-80;l<=80;l+=step){const Y=H/2+(my(l)-view.y)*S;if(Y>0&&Y<H){g.moveTo(0,Y);g.lineTo(W,Y)}}g.stroke();
   if(land)for(const o of[-1,0,1]){const X=W/2+(o-view.x)*S;if(X-S>W||X+2*S<0)continue;const k=S/4096;g.setTransform(D*k,0,0,D*k,D*X,D*(H/2-view.y*S));g.fillStyle=C.land;g.fill(land,'evenodd');g.strokeStyle=C.line;g.lineWidth=1/k;g.stroke(borders);g.lineWidth=.8/k;g.stroke(land)}
-  g.setTransform(D,0,0,D,0,0);
+  g=main;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('quota-vista',JSON.stringify(view))}catch{}},400)}
+  g.setTransform(1,0,0,1,0,0);g.drawImage(base,0,0);g.setTransform(D,0,0,D,0,0);
   const label=(t,x,y,col)=>{g.lineJoin='round';g.lineWidth=3;g.strokeStyle=C.halo;g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)};
   const count=BANDS.map(()=>0),shown=[];
   for(const a of planes){if(!ofKind(a)&&a!==sel)continue;const[x,y]=scr(a);if(x<-15||x>W+15||y<-15||y>H+15)continue;if(x>=0&&x<=W&&y>=0&&y<=H&&ofKind(a))count[a.band]++;if(!hidden.has(a.band)||a===sel)shown.push([a,x,y])}
@@ -142,17 +150,104 @@ function paint(){
   const px=Math.max(11,Math.min(38,9+(view.z-1.5)*3.4));
   g.font='500 13px "Barlow Semi Condensed",sans-serif';
   if(view.z>=7.4){const used=[];for(const[a,x,y]of[...shown].sort((p,q)=>(q[0]===sel)-(p[0]===sel))){if(!a.cs||a.ground)continue;const Y=y+px/2+12;if(used.some(u=>Math.abs(u[0]-x)<54&&Math.abs(u[1]-Y)<15))continue;used.push([x,Y]);label(a.cs,x,Y,C.txt)}}
+  const plane=(a,x,y)=>{const r=(a.trk??0)*RAD,c=Math.cos(r)*D,s=Math.sin(r)*D;g.setTransform(c,s,-s,c,x*D,y*D);const q=a===sel?Math.max(24,px):px;g.drawImage(sprites[+a.mil][a.band],-q/2,-q/2,q,q)};
+  // Con un volo aperto gli altri si attenuano, così la sua traiettoria resta leggibile.
+  if(sel)g.globalAlpha=.4;for(const[a,x,y]of shown)if(a!==sel)plane(a,x,y);
+  g.globalAlpha=1;g.setTransform(D,0,0,D,0,0);
+  if(sel)drawPath(C,label);
   if(sel){const[x,y]=scr(sel);g.fillStyle=dark?'rgba(255,111,181,.22)':'rgba(255,255,255,.75)';g.strokeStyle=C.mag;g.lineWidth=2.500;g.beginPath();g.arc(x,y,Math.max(16,px*.66),0,7);g.fill();g.stroke()}
-  for(const[a,x,y]of shown){const r=(a.trk??0)*RAD,c=Math.cos(r)*D,s=Math.sin(r)*D;g.setTransform(c,s,-s,c,x*D,y*D);const q=a===sel?Math.max(24,px):px;g.drawImage(sprites[+a.mil][a.band],-q/2,-q/2,q,q)}
+  if(sel)plane(sel,...scr(sel));
   g.setTransform(D,0,0,D,0,0);
-  document.querySelectorAll('.band b').forEach((e,i)=>e.textContent=fmt(count[i]));
-  if(time){const n=count.reduce((t,c,i)=>hidden.has(i)?t:t+c,0),w=new Date(time*1000).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});const h=`<b>${fmt(n)} ${['aerei','civili','militari'][kind]} nella vista</b> <span>${Date.now()/1000-time>2700?'Dati vecchi, del':'Dati del'} ${esc(w)}, posizioni stimate</span>`;if($('info').dataset.h!==h){$('info').innerHTML=h;$('info').dataset.h=h}}
-  clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('quota-vista',JSON.stringify(view))}catch{}},400);
+  document.querySelectorAll('.band b').forEach((e,i)=>{const t=fmt(count[i]);if(e.textContent!==t)e.textContent=t});
+  if(time||live){const n=count.reduce((t,c,i)=>hidden.has(i)?t:t+c,0),now=Date.now()/1000,w=new Date(time*1000).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+    const st=isLive()?'<i class="on"></i>In diretta'+(view.z<6.3?' al centro della mappa':''):now-time>LIMIT?`Aerei fermi: dati del ${esc(w)}`:`Dati del ${esc(w)}, posizioni stimate`;
+    const h=`<b>${fmt(n)} ${['aerei','civili','militari'][kind]} nella vista</b> <span>${st}</span>`;if($('info').dataset.h!==h){$('info').innerHTML=h;$('info').dataset.h=h}}
 }
-// Posizione stimata da rotta e velocità, per 30 minuti al massimo.
+// Posizione stimata da rotta e velocità, per 30 minuti al massimo dall'ultimo rilevamento.
+const LIMIT=1800;
 function move(){
-  const h=Math.min(1800,Math.max(0,Date.now()/1000-time))/3600;
-  for(const a of planes){if(a.ground||!a.gs||a.trk==null)continue;const d=a.gs*h/60;a.x=mx(a.lon+d*Math.sin(a.trk*RAD)/Math.max(.05,Math.cos(a.lat*RAD)));a.y=my(a.lat+d*Math.cos(a.trk*RAD))}
+  const now=Date.now()/1000;
+  for(const a of planes){
+    let x=mx(a.lon),y=my(a.lat);
+    if(!a.ground&&a.gs&&a.trk!=null){const d=a.gs*Math.min(LIMIT,Math.max(0,now-a.t))/216000;x=mx(a.lon+d*Math.sin(a.trk*RAD)/Math.max(.05,Math.cos(a.lat*RAD)));y=my(a.lat+d*Math.cos(a.trk*RAD))}
+    // Le correzioni in arrivo dalla diretta si distribuiscono su 2 secondi, senza scatti.
+    if(a.fix){const k=1-(now-a.fix[2])/2;if(k>0){x+=a.fix[0]*k;y+=a.fix[1]*k}else a.fix=null}
+    a.x=x;a.y=y;
+  }
+}
+/* rotta e percorso del volo selezionato */
+const isLive=()=>!!live&&Date.now()/1000-live.at<30;
+const NM=3440.07,vec=(lon,lat)=>{const c=Math.cos(lat*RAD);return[c*Math.cos(lon*RAD),c*Math.sin(lon*RAD),Math.sin(lat*RAD)]};
+const angle=(p,q)=>Math.acos(Math.max(-1,Math.min(1,p[0]*q[0]+p[1]*q[1]+p[2]*q[2])));
+const lonOf=a=>a.x*360-180,latOf=a=>Math.atan(Math.sinh(Math.PI*(1-2*a.y)))/RAD;
+// Punti sull'arco più breve tra due posizioni.
+function arc(lon1,lat1,lon2,lat2){
+  const p=vec(lon1,lat1),q=vec(lon2,lat2),w=angle(p,q),n=Math.max(2,Math.ceil(w*60)),out=[];
+  if(w<1e-6)return[];
+  for(let i=0;i<=n;i++){const a=Math.sin((1-i/n)*w)/Math.sin(w),b=Math.sin(i/n*w)/Math.sin(w),v=[0,1,2].map(k=>a*p[k]+b*q[k]);out.push({x:mx(Math.atan2(v[1],v[0])/RAD),y:my(Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD)})}
+  return out;
+}
+const routes=new Map(),traces=new Map();
+// Tratta abituale del nominativo: vale solo se è coerente con posizione e direzione dell'aereo.
+function fits(a,r){
+  const p=vec(lonOf(a),latOf(a)),o=vec(r.from.lon,r.from.lat),d=vec(r.to.lon,r.to.lat),all=angle(o,d)*NM,done=angle(o,p)*NM,left=angle(p,d)*NM;
+  if(all<20||done+left>all*1.05+50)return false;
+  if(a.ground||a.trk==null||done<80||left<80)return true;
+  const la=latOf(a)*RAD,lb=r.to.lat*RAD,dl=(r.to.lon-lonOf(a))*RAD,b=Math.atan2(Math.sin(dl)*Math.cos(lb),Math.cos(la)*Math.sin(lb)-Math.sin(la)*Math.cos(lb)*Math.cos(dl))/RAD;
+  return Math.abs(((a.trk-b)%360+540)%360-180)<75;
+}
+function getRoute(cs){
+  if(!routes.has(cs)){
+    const p=fetch('https://api.adsbdb.com/v0/callsign/'+encodeURIComponent(cs)).then(async q=>{
+      if(q.status===404)return null;if(!q.ok)throw Error(q.status);
+      const f=(await q.json()).response?.flightroute,end=e=>e&&Number.isFinite(e.latitude)&&Number.isFinite(e.longitude)?{code:e.iata_code||e.icao_code||'',city:e.municipality||e.name||'',lat:e.latitude,lon:e.longitude}:null,from=end(f?.origin),to=end(f?.destination);
+      return from&&to?{from,to}:null});
+    routes.set(cs,p);p.catch(()=>routes.delete(cs));
+  }
+  return routes.get(cs);
+}
+function getTrace(id){
+  if(!traces.has(id)){
+    const p=fetch(relay+'/traccia/'+id).then(async q=>{if(!q.ok)throw Error(q.status);return((await q.json()).path||[]).filter(k=>k[1]!=null&&k[2]!=null).map(k=>({t:k[0],x:mx(k[2]),y:my(k[1]),b:bandOf({ground:k[5],alt:k[3]==null?null:k[3]/.3048})}))});
+    traces.set(id,p);p.catch(()=>{});setTimeout(()=>traces.delete(id),120000);
+  }
+  return traces.get(id);
+}
+function wayText(a){
+  const w=$('way');if(!w)return;
+  if(a.route){const r=a.route,p=vec(lonOf(a),latOf(a)),done=angle(vec(r.from.lon,r.from.lat),p),left=angle(p,vec(r.to.lon,r.to.lat));
+    w.innerHTML=`<p class="ends"><span><b>${esc(r.from.code)}</b>${esc(r.from.city)}</span><span><b>${esc(r.to.code)}</b>${esc(r.to.city)}</span></p><p class="bar"><i style="width:${Math.round(100*done/(done+left||1))}%"></i></p><p class="note">${fmt(Math.round(left*6371))} km all'arrivo. ${a.trace?.length>1?'Linea continua: percorso rilevato. Tratteggio: rotta abituale di questo volo.':'Tratta abituale di questo volo, può non essere quella di oggi. Il tratteggio è la via più breve, non il percorso reale.'}</p><button id="fit">Mostra tutta la rotta</button>`;
+  }else w.innerHTML=`<p class="note">${a.asked?(a.trace?.length>1?'Destinazione non nota. La linea continua è il percorso rilevato.':'Partenza e destinazione non note per questo volo.'):'Cerco partenza e destinazione…'}</p>${a.trace?.length>1?'<button id="fit">Mostra tutto il percorso</button>':''}`;
+}
+async function way(a){
+  if(!a.asked){
+    const r=/^[A-Z]{3}\d/.test(a.cs)&&!a.mil?await getRoute(a.cs).catch(()=>null):null;
+    a.route=r&&fits(a,r)?r:null;a.asked=true;
+  }
+  if(relay&&!a.trace)a.trace=await getTrace(a.id).catch(()=>null);
+  // Se il decollo rilevato è lontano dalla partenza prevista, la tratta in archivio non è quella di oggi.
+  const f=a.trace?.[0];if(a.route&&f&&(f.b===4||f.b===5)&&angle(vec(lonOf(f),latOf(f)),vec(a.route.from.lon,a.route.from.lat))*NM>40)a.route=null;
+  if(sel===a){wayText(a);draw()}
+}
+function drawPath(C,label){
+  const a=sel,S=size(),start=scr(a);
+  // I punti si srotolano a partire dall'aereo, così la linea attraversa bene il 180° meridiano.
+  const run=pts=>{let X=start[0],px=a.x;return pts.map(p=>{let d=p.x-px;d-=Math.round(d);X+=d*S;px=p.x;return[X,H/2+(p.y-view.y)*S,p.b]})};
+  const line=(pts,col,w,dash)=>{g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(...start);for(const p of pts)g.lineTo(p[0],p[1]);g.stroke();g.setLineDash([])};
+  g.lineCap=g.lineJoin='round';
+  const r=a.route,last=a.trace?.at(-1)?.t||0,seen=[...(a.trace||[]),...(a.path||[]).filter(p=>p.t>last)].reverse();
+  if(r){
+    const lo=lonOf(a),la=latOf(a),to=run(arc(lo,la,r.to.lon,r.to.lat));line(to,C.halo,5,[]);line(to,C.mag,2.5,[7,7]);
+    if(seen.length<2||!a.trace?.length){const fr=run(arc(lo,la,r.from.lon,r.from.lat));line(fr,C.halo,5,[]);line(fr,C.mag,2.5,[2,6])}
+  }
+  if(seen.length){const q=run(seen);line(q,C.halo,6.5,[]);let p=start;for(const n of q){g.strokeStyle=BANDS[n[2]][dark?3:2];g.lineWidth=3.5;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(n[0],n[1]);g.stroke();p=n}}
+  if(r)for(const e of[r.from,r.to]){const[x,y]=run(arc(lonOf(a),latOf(a),e.lon,e.lat)).at(-1)||scr({x:mx(e.lon),y:my(e.lat)});g.fillStyle=C.mag;g.strokeStyle=C.halo;g.lineWidth=2;g.beginPath();g.arc(x,y,5.5,0,7);g.fill();g.stroke();g.font='700 15px "Barlow Semi Condensed",sans-serif';g.textAlign='center';label(e.code,x,y-11,C.mag)}
+}
+function fit(a){
+  const r=a.route,pts=[...(r?arc(r.from.lon,r.from.lat,r.to.lon,r.to.lat):[]),...(a.trace||[]),a];if(pts.length<2)return;
+  const xs=pts.map(p=>{const d=p.x-a.x;return d-Math.round(d)}),ys=pts.map(p=>p.y),x0=Math.min(...xs),d=Math.max(...xs)-x0,f=a.x+x0,y0=Math.min(...ys),y1=Math.max(...ys),wide=W>700,w=wide?Math.max(200,W-420):W-70,h=wide?H-220:H*.32;
+  view={x:f+d/2,y:(y0+y1)/2,z:Math.max(minZ(),Math.min(8,Math.log2(Math.min(w/Math.max(1e-6,d),h/Math.max(1e-6,y1-y0))/256)))};
+  if(wide)view.x-=165/size();else view.y+=H*.2/size();draw();
 }
 const photos=new Map();
 const api=async q=>{const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({format:'json',formatversion:2,origin:'*',action:'query',...q}));if(!r.ok)throw Error(r.status);return r.json()};
@@ -207,21 +302,24 @@ function renderTop(){
   $('top').innerHTML=`<div class="head"><h2>In evidenza</h2><p class="note">Codici di emergenza, aerei rari e primati nel mondo</p><button class="x" aria-label="Chiudi elenco">×</button></div><ol>${tops.map((t,i)=>`<li${t.sos?' class="sos"':''}><button data-i="${i}"><b>${esc(t.a.cs||t.a.reg||t.a.id.toUpperCase())}</b><span>${esc(t.a.type)}</span><small>${esc(t.why)}</small></button></li>`).join('')||'<li class="act note">Nessun volo particolare in questo momento</li>'}</ol>`;
 }
 function showTop(){$('top').hidden=!topOn||!!sel||!time;$('hot').setAttribute('aria-pressed',topOn&&!sel)}
-function select(a){
-  const id=sel?.id;sel=a||null;$('card').hidden=!sel;showTop();draw();if(!sel)return;
+function facts(a){
   const cell=(k,v,s)=>`<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s||'')}</small></dd></div>`;
   const vs=a.vs==null||a.ground?'':Math.abs(a.vs)<150?'Livellato':`${a.vs>0?'Sale':'Scende'} di ${fmt(Math.abs(a.vs))} ft/min`;
-  $('card').innerHTML=`<div class="head"><h2>${esc(a.cs||a.id.toUpperCase())}</h2><p class="note">${esc((!a.mil&&airline(a))||(a.mil?'Operatore militare':'Compagnia non nota'))}</p>${a.mil?'<span class="tag">Militare</span>':''}<button class="x" aria-label="Chiudi scheda">×</button></div>
-  <figure id="photo" hidden></figure>
-  ${SQ[a.sq]?`<p class="al">${SQ[a.sq]}</p>`:''}<dl>
-  ${cell('Modello',a.type||'n/d',models[a.type])}${cell('Matricola',a.reg||'n/d')}
+  return `${cell('Modello',a.type||'n/d',models[a.type])}${cell('Matricola',a.reg||'n/d')}
   ${cell('Quota',a.ground?'A terra':a.alt==null?'n/d':fmt(a.alt)+' ft',a.ground||a.alt==null?'':fmt(a.alt*.3048)+' m')}
   ${cell('Velocità al suolo',a.gs==null?'n/d':fmt(a.gs)+' kt',a.gs==null?'':fmt(a.gs*1.852)+' km/h')}
   ${cell('Prua',a.trk==null?'n/d':a.trk%360+'°',vs)}${cell('Squawk',a.sq||'n/d')}
-  ${cell('Codice ICAO',a.id.toUpperCase())}${cell('Registrato in',a.co||'n/d')}</dl>
-  <div class="act"><a href="https://globe.adsb.fi/?icao=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Dov'è adesso su adsb.fi</a><p class="note">Valori dell'ultimo aggiornamento, posizione sulla mappa stimata. Il link apre la posizione in tempo reale, se l'aereo è ancora in volo.</p></div>`;
+  ${cell('Codice ICAO',a.id.toUpperCase())}${cell('Registrato in',a.co||'n/d')}`;
+}
+function select(a){
+  const id=sel?.id;sel=a||null;$('card').hidden=!sel;showTop();draw();if(!sel)return;
+  $('card').innerHTML=`<div class="head"><h2>${esc(a.cs||a.id.toUpperCase())}</h2><p class="note">${esc((!a.mil&&airline(a))||(a.mil?'Operatore militare':'Compagnia non nota'))}</p>${a.mil?'<span class="tag">Militare</span>':''}<button class="x" aria-label="Chiudi scheda">×</button></div>
+  <div id="way"></div>
+  <figure id="photo" hidden></figure>
+  ${SQ[a.sq]?`<p class="al">${SQ[a.sq]}</p>`:''}<dl id="facts">${facts(a)}</dl>
+  <div class="act"><a href="https://globe.adsb.fi/?icao=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Dov'è adesso su adsb.fi</a><p class="note">Tra un rilevamento e l'altro la posizione è stimata da rotta e velocità.</p></div>`;
   if(id!==a.id)$('card').scrollTop=0;
-  photo(a);
+  wayText(a);way(a);photo(a);
 }
 function near(x,y,r=20){let b=null,m=r;for(const a of planes){if((hidden.has(a.band)||!ofKind(a))&&a!==sel)continue;const p=scr(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;b=a}}return b}
 
@@ -246,7 +344,7 @@ $('kind').innerHTML=KINDS.map((k,i)=>`<button data-i="${i}" aria-pressed="${!i}"
 $('kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=+b.dataset.i;document.querySelectorAll('#kind button').forEach((x,i)=>x.setAttribute('aria-pressed',i===kind));renderTop();draw()};
 $('bands').innerHTML=BANDS.map((b,i)=>`<button class="band" aria-pressed="true" data-i="${i}"><i></i><span>${b[0]}</span><b>0</b></button>`).join('');
 $('bands').onclick=e=>{const b=e.target.closest('.band');if(!b)return;const i=+b.dataset.i,on=hidden.delete(i);if(!on)hidden.add(i);b.setAttribute('aria-pressed',on);draw()};
-$('card').onclick=e=>{if(e.target.closest('.x'))select(null)};
+$('card').onclick=e=>{if(e.target.closest('.x'))select(null);else if(e.target.closest('#fit'))fit(sel)};
 
 let hits=[];
 function search(){
@@ -256,7 +354,7 @@ function search(){
 }
 $('q').oninput=$('q').onfocus=search;
 $('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click()};
-$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=hits[b.dataset.i];$('res').hidden=true;$('q').blur();goTo(a.lon,a.lat,Math.max(view.z,7));select(a)};
+$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=hits[b.dataset.i];$('res').hidden=true;$('q').blur();view={x:a.x,y:a.y,z:Math.max(view.z,7)};if(W<=700)view.y+=H*.25/size();select(a)};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#find'))$('res').hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('res').hidden)$('res').hidden=true;else if(sel)select(null);else{topOn=false;showTop()}}});
 
@@ -272,16 +370,51 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);theme
 document.fonts?.ready.then(draw);
 
 const load=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
+// Aggiorna l'aereo già noto, così scheda e percorso restano agganciati.
+function put(o,v){
+  if(o){const x=o.x,y=o.y,cs=o.cs;Object.assign(o,v);if(cs!==o.cs){o.asked=false;o.route=null;o.trace=null;o.path=[]}
+    o.fix=null;const was=[x,y],l=planes;planes=[o];move();planes=l;const dx=was[0]-o.x,dy=was[1]-o.y;if(Math.hypot(dx,dy)<.002)o.fix=[dx,dy,Date.now()/1000]}
+  else{o=v;o.x=mx(v.lon);o.y=my(v.lat)}
+  o.band=bandOf(o);return o;
+}
+const order=()=>{planes=[...byId.values()].sort((a,b)=>b.ground-a.ground||(a.alt??0)-(b.alt??0))};
 async function refresh(){
   try{
     const[[t,names],...rows]=await load('voli.json?t='+Math.floor(Date.now()/60000));
     if(t===time)return;
-    time=t;models=names||{};planes=rows.map(([id,cs,co,lon,lat,alt,gs,trk,vs,sq,gr,reg,type,mil])=>{const a={id,cs,co,lon,lat,alt,gs,trk,vs,sq,reg:reg||'',type:type||'',mil:!!mil,ground:!!gr,x:mx(lon),y:my(lat)};a.band=bandOf(a);return a}).sort((a,b)=>b.ground-a.ground||(a.alt??0)-(b.alt??0));
-    move();renderTop();if(sel)select(planes.find(a=>a.id===sel.id));else showTop();draw();
+    time=t;models={...models,...names};const next=new Map();
+    for(const[id,cs,co,lon,lat,alt,gs,trk,vs,sq,gr,reg,type,mil]of rows){const o=byId.get(id);next.set(id,o&&o.t>t?o:put(o,{id,cs,co,lon,lat,alt,gs,trk,vs,sq,reg:reg||'',type:type||'',mil:!!mil,ground:!!gr,t}))}
+    for(const[id,o]of byId)if(!next.has(id)&&(o.t>t||o===sel))next.set(id,o);
+    byId=next;order();
+    move();renderTop();if(sel){$('facts').innerHTML=facts(sel);wayText(sel)}else showTop();draw();
   }catch{if(!time)$('info').innerHTML='<b>Voli non caricati. Riprovo tra poco.</b>'}
 }
 refresh();setInterval(()=>{if(!document.hidden)refresh()},120000);
-setInterval(()=>{if(!document.hidden&&time){move();draw()}},1000);
+// Più si è vicini, più spesso si ridisegna: da lontano gli spostamenti sono sotto il pixel.
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+(function tick(n=0){if(n-now0>=(calm.matches||view.z<5?1000:view.z<7?200:40)&&planes.length){now0=n;draw()}requestAnimationFrame(tick)})();
+/* diretta: solo se è configurato un ripetitore (vedi cartella diretta) */
+async function pollLive(){
+  if(!relay||document.hidden||liveBusy||view.z<4.5)return;liveBusy=true;
+  try{
+    const lon=Math.round(view.x*360-180),lat=Math.round(latOf(view)),q=await load(`${relay}/voli?lat=${lat}&lon=${lon}`),now=Date.now()/1000,c=vec(lon,lat),got=new Set();
+    for(const p of q.ac||[]){
+      const id=(p.hex||'').toLowerCase(),type=p.t||'';if(!/^[0-9a-f]{6}$/.test(id)||p.lat==null||p.lon==null||/^(GND|SERV|TWR)$/.test(type))continue;
+      const o=byId.get(id),ground=p.alt_baro==='ground',n=v=>Number.isFinite(v)?Math.round(v):null,t=now-(p.seen_pos||0),flag=p.dbFlags||0;got.add(id);if(o&&o.t>=t)continue;
+      const trk=n(p.track??p.true_heading)??o?.trk??null;
+      const a=put(o,{id,cs:(p.flight||'').trim()||o?.cs||'',co:o?.co||'',lon:p.lon,lat:p.lat,alt:ground?null:n(p.alt_baro)??n(p.alt_geom),gs:n(p.gs),trk,vs:n(p.baro_rate??p.geom_rate),sq:p.squawk||'',reg:flag&12?'':p.r||o?.reg||'',type:type||o?.type||'',mil:!!(flag&1)||!!o?.mil,ground,t});
+      if(p.desc&&type&&!models[type])models[type]=p.desc;
+      (a.path??=[]).push({t,x:mx(a.lon),y:my(a.lat),b:a.band});if(a.path.length>1500)a.path.shift();byId.set(id,a);
+    }
+    // Nella zona in diretta si tolgono gli aerei non più ricevuti.
+    for(const[id,a]of byId)if(!got.has(id)&&a!==sel&&now-a.t>60&&angle(c,vec(lonOf(a),latOf(a)))*NM<240)byId.delete(id);
+    live={at:now};order();if(sel){$('facts').innerHTML=facts(sel);wayText(sel)}
+  }catch{}finally{liveBusy=false}
+}
+load('diretta.json').catch(()=>({})).then(c=>{
+  const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('diretta');
+  relay=(local||c.ripetitore||'').replace(/\/$/,'');if(relay){pollLive();setInterval(pollLive,6000)}
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 load('mondo.json').then(t=>{
   // Coordinate su una griglia 4096: evita di perdere precisione nei tracciati.

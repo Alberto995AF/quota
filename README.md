@@ -2,6 +2,18 @@
 
 Mappa mondiale del traffico aereo. Un'automazione scarica i voli circa ogni 15 minuti e ripubblica la pagina; tra un aggiornamento e l'altro le posizioni sono stimate da rotta e velocità.
 
+La scheda di un volo mostra la rotta abituale del nominativo, solo se è coerente con posizione e direzione dell'aereo.
+
+## Diretta
+
+`sito/diretta.json` contiene l'indirizzo del ripetitore. Se è vuoto la pagina usa solo i dati periodici. Il ripetitore è in `diretta/worker.js` e si pubblica su Cloudflare Workers (piano gratuito); in locale si prova con `node diretta/prova.mjs`, aprendo la pagina con `?diretta=http://localhost:4683`.
+
+La fonte della diretta è adsb.fi: solo uso personale e non commerciale.
+
+## Fonti
+
+- Rotte: [adsbdb](https://www.adsbdb.com)
+- Diretta: [adsb.fi](https://adsb.fi), percorsi rilevati da OpenSky Network
 - Voli: [OpenSky Network](https://opensky-network.org), soggetti alle sue condizioni d'uso
 - Voli militari aggiuntivi: [adsb.lol](https://adsb.lol) (ODbL)
 - Modelli e classificazione militare: [Mictronics](https://www.mictronics.de/aircraft-database/), tramite [tar1090-db](https://github.com/wiedehopf/tar1090-db)
